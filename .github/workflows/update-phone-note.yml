@@ -1,0 +1,34 @@
+name: Update phone note
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace old phone note with new wording
+        run: |
+          python3 - <<'PYEOF'
+          import io
+          p = 'index.html'
+          s = io.open(p, encoding='utf-8').read()
+          old1 = 'お電話は12月2日（水）からつながります。12月1日は公式LINEからご連絡ください。'
+          old2 = 'お電話は12月2日（水）からつながります。開通前はつながりませんので、それまでは公式LINEまたはInstagramのDMでご連絡ください。'
+          new = 'お電話は現在、回線の開通待ちのためつながりません。ご連絡は公式LINEまたはInstagramのDMでお願いします。'
+          print('core count before:', s.count('12月2日（水）からつながります'))
+          print('old1:', s.count(old1), 'old2:', s.count(old2))
+          assert s.count(old1) == 1, 'old1 not found exactly once'
+          assert s.count(old2) == 1, 'old2 not found exactly once'
+          s = s.replace(old1, new).replace(old2, new)
+          assert '12月2日（水）からつながります' not in s, 'old wording remains'
+          assert s.count(new) == 2, 'new wording count is not 2'
+          io.open(p, 'w', encoding='utf-8').write(s)
+          print('phone note updated')
+          PYEOF
+          git config user.name "dcworks-hiroshima"
+          git config user.email "dcworks-hiroshima@users.noreply.github.com"
+          git add index.html
+          git commit -m "電話注記を更新：お電話は現在、回線の開通待ちのためつながりません"
+          git push
